@@ -33,3 +33,12 @@ header .quiet{white-space:nowrap;font-size:14px}
 .stop input{padding:9px 6px;width:100%}
 #day-edit input{font-size:16px}
 .stop button{font-size:21px;color:#ae4f37}
+#route-map{height:clamp(185px,28vh,260px);border-radius:14px;isolation:isolate;background:#e6ece1}
+#route-map .route-pin,.day-plan strong b{display:inline-grid;place-items:center;color:white;background:#ab492d;border-radius:50%;font:600 14px system-ui}
+#route-map .route-pin{border:2px solid white;box-shadow:0 1px 5px #0004}
+#route-map .leaflet-tooltip{font:bold 13px system-ui;padding:3px 6px}
+.day-plan strong b{width:21px;height:21px;margin-right:6px}
+.daily{background:#eef2e9;padding:12px 15px 4px;border-radius:11px;font-size:14px;margin:12px 0}
+.day-plan .memo{display:block;width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;color:#526648;font-size:14px;padding:6px 0;line-height:1.5}
+.memo:hover{text-decoration:underline}
+#memo-form textarea{width:100%;font-size:16px}
