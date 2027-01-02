@@ -118,12 +118,35 @@ function drawRoute(points,shopping=false){
   marker.bindTooltip(esc(title),{permanent:points.length<=3,direction:coord[1]>map.getCenter().lng?'left':'right',offset:[4,0]});
  }
 }
+function mapPreview(){
+  open(`${heading('도쿄 지도 미리보기')}
+   <div id="route-map" aria-label="도쿄 미리보기 지도"></div>
+   <form id="join-trip">
+    <label>공유받은 여행 일정 열기
+     <input type="url" required autocomplete="off" placeholder="전체 공유 링크 붙여넣기">
+    </label>
+    <p id="form-error" role="alert"></p>
+    <button class="primary">여행 지도 열기</button>
+   </form>`);
+  drawRoute(['긴자','도쿄타워','시부야'].map(label=>({label,coord:landmarks[label]})));
+  $('#join-trip').onsubmit=e=>{
+    e.preventDefault();
+    try{
+      const url=new URL(e.currentTarget.querySelector('input').value.trim());
+      const key=new URLSearchParams(url.hash.slice(1)).get('room');
+      if(![apiBase,'https://yumin0117.github.io'].includes(url.origin)||!key||!/^[a-f0-9]{64}$/.test(key))throw Error();
+      location.replace(location.pathname+'?view=map#room='+key);
+      if(key===state.token)location.reload();
+    }catch{error(new Error('공유 버튼으로 복사한 전체 링크를 입력해 주세요.'))}
+  };
+}
 function showSchedule(index=0){
  clearMap();
  const trip=readTrip(state.schedule?.text||''), [date,title,events]=trip.days[index];
  const previous=localStorage.getItem(mappedRoomKey);
  const canReturn=previous!==state.token && /^[a-f0-9]{64}$/.test(previous||'');
  const empty=!trip.days.some(day=>day[2].length);
+ if(empty && !canReturn && !Object.keys(state.notes||{}).length && !trip.legacy)return mapPreview();
  const points=[];
  const memo=(key,label)=>{
   const note=state.notes?.[key]?.text;
@@ -186,7 +209,7 @@ function editMemo(index,key,label,scroll){
   }catch(err){error(err);btn.disabled=false;}
  };
 }
-function share(){const url=`https://yumin0117.github.io/tabi-japan-shopping/#room=${state.token}`;open(`${heading('공간 공유')}<p>이 전체 링크를 친구에게 보내세요. 두 사람 모두 같은 폴더와 사진, 메모, 일정을 보고 수정할 수 있어요.</p><textarea id="share-url" aria-label="공유 링크" readonly>${esc(url)}</textarea><p class="muted">링크를 가진 누구나 수정하거나 삭제할 수 있으니 공개하지 마세요.</p><div class="actions"><button class="quiet" data-action="copy-url">링크 복사</button><button class="primary" data-action="copy">링크 공유</button></div>`);}
+function share(){const url=`https://yumin0117.github.io/tabi-japan-shopping/?view=map#room=${state.token}`;open(`${heading('공간 공유')}<p>이 전체 링크를 친구에게 보내세요. 두 사람 모두 같은 폴더와 사진, 메모, 일정을 보고 수정할 수 있어요.</p><textarea id="share-url" aria-label="공유 링크" readonly>${esc(url)}</textarea><p class="muted">링크를 가진 누구나 수정하거나 삭제할 수 있으니 공개하지 마세요.</p><div class="actions"><button class="quiet" data-action="copy-url">링크 복사</button><button class="primary" data-action="copy">링크 공유</button></div>`);}
 document.addEventListener('click',async e=>{const p=e.target.closest('[data-project]');if(p){navigate(p.dataset.project);return;}const f=e.target.closest('[data-folder]');if(f){navigate(state.project,f.dataset.folder||null);return;}const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const id=b.dataset.id||b.closest('[data-id]')?.dataset.id;try{switch(b.dataset.action){
  case'home':navigate();break;case'close':close();break;case'project-new':nameForm('project');break;case'project-edit':nameForm('project',true,id);break;case'folder-new':nameForm('folder');break;case'folder-edit':nameForm('folder',true);break;
  case'schedule':showSchedule();break; case'upload':$('#file-input').click();break;case'share':share();break;case'copy-url':{const field=$('#share-url');try{await navigator.clipboard.writeText(field.value);b.textContent='복사 완료';}catch{field.select();b.textContent='선택한 링크를 복사해 주세요';}break;}case'copy':{const url=$('#share-url').value;if(navigator.share){try{await navigator.share({title:'tabi · 여행 공간',url});}catch(e){if(e.name!=='AbortError')throw e;}}else{await navigator.clipboard.writeText(url);toast('링크를 복사했어요.');}break;}
@@ -200,10 +223,17 @@ document.addEventListener('click',async e=>{const p=e.target.closest('[data-proj
 $('#file-input').onchange=e=>upload([...e.target.files]);$('#search').oninput=e=>{state.query=e.target.value;render();};
 document.addEventListener('paste',e=>{if(!modal.open&&state.project&&e.clipboardData?.files.length){e.preventDefault();upload([...e.clipboardData.files]);}});document.addEventListener('dragover',e=>{if(state.project&&!modal.open)e.preventDefault();});document.addEventListener('drop',e=>{if(state.project&&!modal.open){e.preventDefault();upload([...e.dataTransfer.files]);}});
 window.addEventListener('popstate',()=>{route();render();});window.addEventListener('hashchange',()=>{const token=new URLSearchParams(location.hash.slice(1)).get('room');if(token&&token!==state.token)location.reload();else{route();render();}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});setInterval(()=>{if(!document.hidden)refresh();},5000);
-try{const p=new URLSearchParams(location.hash.slice(1)),token=p.get('room')||localStorage.getItem(roomKey);state.token=token&&/^[a-f0-9]{64}$/.test(token)?token:(await api('/rooms',{method:'POST',data:{}})).token;localStorage.setItem(roomKey,state.token);p.set('room',state.token);history.replaceState(null,'','#'+p);route();await refresh();
- if(p.get('view')==='map'&&revision>=0){
-  p.delete('view');
-  history.replaceState(null,'','#'+p);
-  showSchedule();
- }
- }catch(e){toast(e.message);$('#connection').textContent='연결 실패';}
+try{
+ const p=new URLSearchParams(location.hash.slice(1));
+ const mapEntry=new URLSearchParams(location.search).get('view')==='map'||p.get('view')==='map'||(!p.has('room')&&!p.has('project'));
+ const recent=mapEntry?localStorage.getItem(mappedRoomKey):null;
+ const token=p.get('room')||recent||localStorage.getItem(roomKey);
+ state.token=token&&/^[a-f0-9]{64}$/.test(token)?token:(await api('/rooms',{method:'POST',data:{}})).token;
+ localStorage.setItem(roomKey,state.token);
+ p.set('room',state.token);
+ p.delete('view');
+ history.replaceState(null,'',location.pathname+'#'+p);
+ route();
+ await refresh();
+ if(mapEntry && revision>=0)showSchedule();
+}catch(e){toast(e.message);$('#connection').textContent='연결 실패';}
