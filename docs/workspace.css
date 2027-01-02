@@ -49,3 +49,13 @@ header .quiet{white-space:nowrap;font-size:14px}
 #route-map .repeat-pin{border-radius:16px;white-space:nowrap;background:#823a26}
 
 .map-help{padding:14px;background:#eef2e9;border-radius:12px;margin-bottom:16px}.map-help p{font-size:14px;color:#40563b;margin:0}.map-help button{margin-top:10px}
+
+#folders{flex-wrap:wrap;gap:8px;overflow:visible;margin-right:0;padding-right:0}
+#folders .folder{max-width:100%;gap:6px;padding:8px 12px}
+#folders strong{white-space:normal;overflow-wrap:anywhere;font-size:14px}
+#folders .new-folder{border:1px dashed #879679;background:transparent;color:#486041;font-size:14px}
+#folder-name{overflow-wrap:anywhere}
+#folder-tools{flex-shrink:0}
+#folder-tools .quiet{font-size:13px;padding:6px}
+#detail-form select{font-size:16px;max-width:100%}
+@media(max-width:480px){#folders .folder{padding:8px;gap:4px}#folders .folder span{display:none}#folders{gap:5px}}
