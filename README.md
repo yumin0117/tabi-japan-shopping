@@ -1,6 +1,6 @@
 # tabi · 내 여행 공간
 
-**사이트: https://tabi-yumin-japan.equalring128.chatgpt.site**
+**사이트: https://yumin0117.github.io/tabi-japan-shopping/**
 
 컴퓨터를 켜 두지 않아도 휴대폰에서 사용하는 일본 여행 쇼핑 노트입니다.
 
@@ -28,4 +28,4 @@ npm run dev
 
 기록은 D1, 사진은 R2에 저장합니다.
 
-운영 사이트는 Sites에서 배포합니다. GitHub는 소스 보관용이며 업로드가 사이트 자동 배포를 뜻하지 않습니다.
+GitHub Pages는 main 브랜치의 docs 폴더를 사용합니다. 기존 Sites 서버는 사진과 공유 기록을 저장합니다. 기존 공간은 이전 공유 링크에서 #room=부터 끝까지 새 주소 뒤에 붙여 열거나 기존 화면에서 공유를 다시 누르세요.
