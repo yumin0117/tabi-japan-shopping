@@ -93,7 +93,7 @@ function showSchedule(index=0){
  open(`${heading(esc(trip.trip))}
  <nav class="days" aria-label="여행 날짜">${trip.days.map(([day],i)=>`<button aria-pressed="${index===i}" data-day="${i}">${i+1}일차<small>${esc(day)}</small></button>`).join('')}</nav>
  <section class="day-plan"><h3>${esc(title||'일정 준비 중')}${events.some(([time])=>time==='후보')?'<em>미정</em>':''}</h3>
- ${points.length?`<div id="route-map" aria-label="방문 장소 지도"></div><p>${points.length===1?'방문 위치':'번호는 방문 순서예요. 점선은 장소 사이를 직선으로 연결해요.'}</p>`:''}
+ ${points.length?`<div id="route-map" aria-label="방문 장소 지도"></div>`:''}
  <div class="daily"><b>${index+1}일차 메모</b>${memo(String(index),(index+1)+'일차')}</div>
  <ol>${list}</ol>
  ${trip.legacy?`<details><summary>이전 메모</summary><p>${esc(trip.legacy)}</p></details>`:''}</section>`);
