@@ -115,7 +115,7 @@ function showSchedule(index=0){
  ${points.length?`<div id="route-map" aria-label="방문 장소 지도"></div>`:''}
  <div class="daily"><b>${index+1}일차 메모</b>${memo(String(index),(index+1)+'일차')}</div>
  <ol>${list}</ol>
- ${trip.legacy?`<details><summary>이전 메모</summary><p>${esc(trip.legacy)}</p></details>`:''}</section>`);
+ </section>`);
  modal.scrollTop=0;
  document.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>showSchedule(Number(btn.dataset.day)));
  document.querySelectorAll('[data-note]').forEach(btn=>btn.onclick=()=>editMemo(index,btn.dataset.note,btn.getAttribute('aria-label'),modal.scrollTop));
