@@ -80,10 +80,20 @@ function drawRoute(points,shopping=false){
   L.polyline(coords,{color:'#b64b30',weight:4,dashArray:'7 7'}).addTo(map);
   map.fitBounds(shopping?points.filter(p=>p.shop).map(p=>p.coord):coords,{padding:[32,32],maxZoom:16});
  }else map.setView(coords[0],15);
+ const locations=new Map();
  points.forEach(({coord,label},i)=>{
-  const marker=L.marker(coord,{title:label,icon:L.divIcon({html:String(i+1),className:'route-pin',iconSize:[28,28]})}).addTo(map);
-  marker.bindTooltip(esc(label),{permanent:points.length<=3,direction:coord[1]>map.getCenter().lng?'left':'right',offset:[4,0]});
+  const key=coord.join(',');
+  if(!locations.has(key))locations.set(key,{coord,visits:[]});
+  locations.get(key).visits.push({number:i+1,label});
  });
+ for(const {coord,visits} of locations.values()){
+  const repeated=visits.length>1;
+  const title=repeated?visits.map(v=>v.number+'번 '+v.label).join(' / '):visits[0].label;
+  const numbers=visits.map(v=>v.number).join(' · ');
+  const icon=L.divIcon({html:numbers,className:repeated?'route-pin repeat-pin':'route-pin',iconSize:[repeated?24*visits.length+8:28,28]});
+  const marker=L.marker(coord,{title,icon,zIndexOffset:repeated?500:0}).addTo(map);
+  marker.bindTooltip(esc(title),{permanent:points.length<=3,direction:coord[1]>map.getCenter().lng?'left':'right',offset:[4,0]});
+ }
 }
 function showSchedule(index=0){
  clearMap();
