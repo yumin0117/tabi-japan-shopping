@@ -33,7 +33,16 @@ async function imageURL(id){if(!cache.has(id))cache.set(id,URL.createObjectURL(a
 async function loadImages(){for(const element of document.querySelectorAll('img[data-image]')){try{element.src=await imageURL(element.dataset.image);}catch{}}}
 function heading(title){return `<div class="modal-heading"><h2>${title}</h2><button data-action="close" aria-label="닫기">×</button></div>`;}
 function open(html){$('#modal-content').innerHTML=html;if(!modal.open)modal.showModal();}
-function close(){modal.close();}
+function close(){
+ if(modal.open && $('#memo-form'))return $('#cancel-note').click();
+ modal.close();
+}
+modal.addEventListener('cancel',event=>{
+ if($('#memo-form')){
+  event.preventDefault();
+  close();
+ }
+});
 function error(e){const el=$('#form-error');if(el)el.textContent=e.message;else toast(e.message);}
 function nameForm(kind,edit=false,projectId=state.project){const project=state.projects.find(p=>p.id===projectId),folder=state.folders.find(f=>f.id===state.folder),target=kind==='project'?project:folder;open(`${heading(`${kind==='project'?'공간':'폴더'} ${edit?'이름 변경':'만들기'}`)}<form id="name-form"><label>이름<input name="name" required maxlength="40" placeholder="${kind==='project'?'예: 유민의 공간':'예: 돈키호테'}" value="${esc(edit?target.name:'')}"></label><p id="form-error" role="alert"></p><button class="primary" type="submit">${edit?'저장':'만들기'}</button></form>`);if(edit)$('#name-form input').select();$('#name-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const data={name:new FormData(e.currentTarget).get('name'),projectId};const result=await api(`/${kind}s${edit?'/'+target.id:''}`,{method:edit?'PATCH':'POST',data});await refresh();close();if(!edit)navigate(kind==='project'?result.id:state.project,kind==='folder'?result.id:null);}catch(e){error(e);}finally{b.disabled=false;}};}
 function showDetail(id){const i=state.items.find(i=>i.id===id);if(!i)return;open(`${heading('사진 메모')}<img class="detail-image" ${i.catalogImage?`src="${esc(new URL(i.catalogImage,apiBase).href)}"`:`data-image="${i.imageId}"`} alt="${esc(i.nameKo)}"><form id="detail-form"><label>메모<textarea name="note" maxlength="2000" placeholder="가격, 매장, 수량 등을 적어 보세요.">${esc(i.note)}</textarea></label><p id="form-error" role="alert"></p><div class="actions"><button type="button" class="danger" data-action="delete" data-id="${id}">삭제</button><button class="primary" type="submit">완료</button></div></form>`);loadImages();$('#detail-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await api(`/items/${id}`,{method:'PATCH',data:{...Object.fromEntries(new FormData(e.currentTarget)),version:i.version}});await refresh();close();}catch(e){error(e);}finally{b.disabled=false;}};}
@@ -119,7 +128,11 @@ function editMemo(index,key,label,scroll){
  clearMap();
  const saved=state.notes?.[key]||{version:0,text:''};
  open(`${heading(esc(label))}<form id="memo-form"><textarea aria-label="메모" maxlength="1000" rows="5" placeholder="기억할 내용을 적어 주세요.">${esc(saved.text)}</textarea><p id="form-error" role="alert"></p><div class="actions"><button type="button" id="cancel-note">취소</button><button class="primary">저장</button></div></form>`);
- const back=()=>{showSchedule(index);modal.scrollTop=scroll};
+ const back=()=>{
+  showSchedule(index);
+  document.querySelector('[data-note="'+key+'"]')?.focus({preventScroll:true});
+  modal.scrollTop=scroll;
+ };
  $('#cancel-note').onclick=back;
  $('#memo-form textarea').focus();
  $('#memo-form').onsubmit=async e=>{
