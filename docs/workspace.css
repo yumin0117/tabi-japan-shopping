@@ -44,6 +44,6 @@ header .quiet{white-space:nowrap;font-size:14px}
 #memo-form textarea{width:100%;font-size:16px}
 
 .day-plan .tip{display:block;font-size:14px;line-height:1.65;font-weight:400;color:#59644f;word-break:keep-all;margin:6px 0}
-.day-plan .locate{color:#9f482c;font-size:14px;text-underline-offset:3px}
+.day-plan .locate{display:block;width:fit-content;margin-top:6px;color:#9f482c;font-size:14px;text-underline-offset:3px}
 
 #route-map .repeat-pin{border-radius:16px;white-space:nowrap;background:#823a26}
