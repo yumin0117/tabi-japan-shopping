@@ -47,3 +47,5 @@ header .quiet{white-space:nowrap;font-size:14px}
 .day-plan .locate{display:block;width:fit-content;margin-top:6px;color:#9f482c;font-size:14px;text-underline-offset:3px}
 
 #route-map .repeat-pin{border-radius:16px;white-space:nowrap;background:#823a26}
+
+.map-help{padding:14px;background:#eef2e9;border-radius:12px;margin-bottom:16px}.map-help p{font-size:14px;color:#40563b;margin:0}.map-help button{margin-top:10px}

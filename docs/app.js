@@ -1,5 +1,6 @@
 const pages=location.origin==='https://yumin0117.github.io';
 const roomKey=pages?'tabi-japan-shopping-room':'tabi-room';
+const mappedRoomKey=roomKey+'-last-map';
 const apiBase=pages?'https://tabi-yumin-japan.yuminkim9815.chatgpt.site':location.origin;
 
 
@@ -15,7 +16,11 @@ async function api(path,{method='GET',data,blob=false}={}){const r=await fetch(a
 function route(){const p=new URLSearchParams(location.hash.slice(1));state.project=p.get('project');state.folder=p.get('folder')==='bought'?'bought':null;}
 function navigate(project=null,folder=null){state.project=project;state.folder=folder;state.query='';$('#search').value='';state.type='all';const p=new URLSearchParams({room:state.token});if(project)p.set('project',project);if(folder)p.set('folder',folder);history.pushState(null,'','#'+p);render();window.scrollTo(0,0);}
 async function refresh(){if(refreshing){await refreshing;return refresh();}refreshing=fetchState();return refreshing;}
-async function fetchState(){try{const data=await api('/state');const changed=revision!==data.revision||state.aiEnabled!==data.aiEnabled;Object.assign(state,{notes:data.notes,schedule:data.schedule,projects:data.projects,folders:data.folders,items:data.items,uploads:data.uploads,aiEnabled:data.aiEnabled});revision=data.revision;$('#connection').textContent='온라인 저장';if(changed)render();}catch(e){$('#connection').textContent='연결 확인 중';if(revision<0)toast(e.message);}finally{refreshing=false;}}
+async function fetchState(){try{const data=await api('/state');const changed=revision!==data.revision||state.aiEnabled!==data.aiEnabled;Object.assign(state,{notes:data.notes,schedule:data.schedule,projects:data.projects,folders:data.folders,items:data.items,uploads:data.uploads,aiEnabled:data.aiEnabled});revision=data.revision;
+ if(data.schedule?.text && readTrip(data.schedule.text).days.some(day=>day[2].length)){
+  localStorage.setItem(mappedRoomKey,state.token);
+ }
+ $('#connection').textContent='온라인 저장';if(changed)render();}catch(e){$('#connection').textContent='연결 확인 중';if(revision<0)toast(e.message);}finally{refreshing=false;}}
 function render(){
  const project=state.projects.find(p=>p.id===state.project);$('#home').hidden=!!project;$('#workspace').hidden=!project;
  $('#projects').innerHTML=state.projects.map((p,index)=>{const items=state.items.filter(i=>i.projectId===p.id);return `<div class="project-entry"><button class="project-card" data-project="${p.id}"><span class="project-icon c${index%4}">▱</span><strong>${esc(p.name)}</strong><span>${items.length}개 제품 · ${items.filter(i=>i.bought).length}개 구매</span><span class="project-arrow">↗</span></button><button class="rename-project" data-action="project-edit" data-id="${p.id}" aria-label="${esc(p.name)} 이름 변경">이름 변경</button></div>`;}).join('');
@@ -98,6 +103,9 @@ function drawRoute(points,shopping=false){
 function showSchedule(index=0){
  clearMap();
  const trip=readTrip(state.schedule?.text||''), [date,title,events]=trip.days[index];
+ const previous=localStorage.getItem(mappedRoomKey);
+ const canReturn=previous!==state.token && /^[a-f0-9]{64}$/.test(previous||'');
+ const empty=!trip.days.some(day=>day[2].length);
  const points=[];
  const memo=(key,label)=>{
   const note=state.notes?.[key]?.text;
@@ -110,12 +118,16 @@ function showSchedule(index=0){
   return `<li><span>${esc(time||'시간 미정')}</span><strong>${coord?`<b>${points.length}</b>`:''}${esc(place)}${info.detail?`<small class="tip">${esc(info.detail)}</small>`:''}${info.query?`<a class="locate" rel="noopener noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(info.query)}">지도에서 보기</a>`:''}${memo(index+'-'+(info.id??j),place)}</strong></li>`;
  }).join('');
  open(`${heading(esc(trip.trip))}
- <nav class="days" aria-label="여행 날짜">${trip.days.map(([day],i)=>`<button aria-pressed="${index===i}" data-day="${i}">${i+1}일차<small>${esc(day)}</small></button>`).join('')}</nav>
+ ${empty?`<div class="map-help"><p>이 공간에는 아직 지도 일정이 없어요. 기존 여행의 전체 공유 링크를 열어 주세요.</p>${canReturn?'<button id="last-map" class="primary">최근 지도 일정 열기</button>':''}</div>`:''}
+ <nav class="days"  aria-label="여행 날짜">${trip.days.map(([day],i)=>`<button aria-pressed="${index===i}" data-day="${i}">${i+1}일차<small>${esc(day)}</small></button>`).join('')}</nav>
  <section class="day-plan"><h3>${esc(title||'일정 준비 중')}${events.some(([time])=>time==='후보')?'<em>미정</em>':''}</h3>
  ${points.length?`<div id="route-map" aria-label="방문 장소 지도"></div>`:''}
  <div class="daily"><b>${index+1}일차 메모</b>${memo(String(index),(index+1)+'일차')}</div>
  <ol>${list}</ol>
  </section>`);
+ if($('#last-map'))$('#last-map').onclick=()=>{
+  location.hash=new URLSearchParams({room:previous,view:'map'}).toString();
+ };
  modal.scrollTop=0;
  document.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>showSchedule(Number(btn.dataset.day)));
  document.querySelectorAll('[data-note]').forEach(btn=>btn.onclick=()=>editMemo(index,btn.dataset.note,btn.getAttribute('aria-label'),modal.scrollTop));
@@ -170,4 +182,10 @@ document.addEventListener('click',async e=>{const p=e.target.closest('[data-proj
 $('#file-input').onchange=e=>upload([...e.target.files]);$('#search').oninput=e=>{state.query=e.target.value;render();};
 document.addEventListener('paste',e=>{if(!modal.open&&state.project&&e.clipboardData?.files.length){e.preventDefault();upload([...e.clipboardData.files]);}});document.addEventListener('dragover',e=>{if(state.project&&!modal.open)e.preventDefault();});document.addEventListener('drop',e=>{if(state.project&&!modal.open){e.preventDefault();upload([...e.dataTransfer.files]);}});
 window.addEventListener('popstate',()=>{route();render();});window.addEventListener('hashchange',()=>{const token=new URLSearchParams(location.hash.slice(1)).get('room');if(token&&token!==state.token)location.reload();else{route();render();}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});setInterval(()=>{if(!document.hidden)refresh();},5000);
-try{const p=new URLSearchParams(location.hash.slice(1)),token=p.get('room')||localStorage.getItem(roomKey);state.token=token&&/^[a-f0-9]{64}$/.test(token)?token:(await api('/rooms',{method:'POST',data:{}})).token;localStorage.setItem(roomKey,state.token);p.set('room',state.token);history.replaceState(null,'','#'+p);route();await refresh();}catch(e){toast(e.message);$('#connection').textContent='연결 실패';}
+try{const p=new URLSearchParams(location.hash.slice(1)),token=p.get('room')||localStorage.getItem(roomKey);state.token=token&&/^[a-f0-9]{64}$/.test(token)?token:(await api('/rooms',{method:'POST',data:{}})).token;localStorage.setItem(roomKey,state.token);p.set('room',state.token);history.replaceState(null,'','#'+p);route();await refresh();
+ if(p.get('view')==='map'&&revision>=0){
+  p.delete('view');
+  history.replaceState(null,'','#'+p);
+  showSchedule();
+ }
+ }catch(e){toast(e.message);$('#connection').textContent='연결 실패';}
