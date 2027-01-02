@@ -1,6 +1,6 @@
 const pages=location.origin==='https://yumin0117.github.io';
 const roomKey=pages?'tabi-japan-shopping-room':'tabi-room';
-const apiBase=pages?'https://tabi-yumin-japan.equalring128.chatgpt.site':location.origin;
+const apiBase=pages?'https://tabi-yumin-japan.yuminkim9815.chatgpt.site':location.origin;
 
 
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
