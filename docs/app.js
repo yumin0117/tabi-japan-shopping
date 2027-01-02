@@ -44,27 +44,50 @@ async function upload(files){const projectId=state.project,folderId=null;if(!pro
    if(state.folder||state.query)navigate(projectId);
    if(files.length===1)showDetail(saved.id);
  }}catch(e){toast(e.message);}}$('#file-input').value='';}
-function showSchedule(edit=false, schedule=state.schedule||{text:'',version:0}){
- const title=heading('여행 일정표');
- if(!edit){
-   open(`${title}<div class="itinerary">${esc(schedule.text||'아직 등록된 일정이 없어요.')}</div>
-     <button class="primary" id="edit-plan">${schedule.text?'일정 수정':'일정 추가'}</button>`);
-   $('#edit-plan').onclick=()=>showSchedule(true,schedule);
-   return;
- }
- open(`${title}<form id="plan"><label>공유 일정<textarea rows="10" maxlength="10000" placeholder="1일차 · 오사카&#10;10:00 난바역 도착&#10;12:00 점심">${esc(schedule.text)}</textarea></label>
- <p id="form-error" role="alert"></p><button class="primary">저장</button></form>`);
- $('#plan').onsubmit=async e=>{
+function readTrip(text){
+ try{
+  const v=JSON.parse(text);
+  if(v.tabi===1&&v.days.length===4&&v.days.every(d=>Array.isArray(d)&&Array.isArray(d[2])&&d[2].every(Array.isArray)))return v;
+ }catch{}
+ return {tabi:1,trip:'여행 일정표',legacy:text,days:Array.from({length:4},()=>['','',[]])};
+}
+function showSchedule(index=0){
+ const saved=state.schedule||{version:0,text:''};
+ const trip=readTrip(saved.text), [date,title,events]=trip.days[index];
+ const tentative=events.some(([time])=>time==='후보');
+ open(`${heading(esc(trip.trip))}
+ <nav class="days" aria-label="여행 날짜">${trip.days.map(([day],i)=>`<button aria-pressed="${index===i}" data-day="${i}">${i+1}일차<small>${esc(day)}</small></button>`).join('')}</nav>
+ <section class="day-plan"><h3>${esc(title||'일정을 정해 보세요')}${tentative?'<em>미정</em>':''}</h3>
+ <ol>${events.map(([time,place])=>`<li><span>${esc(time||'시간 미정')}</span><strong>${esc(place)}</strong></li>`).join('')}</ol>
+ <button class="primary" id="edit-plan">${index+1}일차 일정 ${events.length?'편집':'추가'}</button>
+ ${trip.legacy?`<details><summary>이전 메모</summary><p>${esc(trip.legacy)}</p></details>`:''}</section>`);
+ modal.scrollTop=0;
+ document.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>showSchedule(Number(btn.dataset.day)));
+ $('#edit-plan').onclick=()=>{
+  const row=([time='',place=''])=>`<div class="stop"><input aria-label="시간" placeholder="시간 미정" maxlength="15" value="${esc(time)}"><input aria-label="장소 또는 일정" required placeholder="장소 또는 일정" maxlength="160" value="${esc(place)}"><button type="button" aria-label="항목 삭제">×</button></div>`;
+  open(`${heading((index+1)+'일차 편집')}<form id="day-edit">
+  <label>날짜<input name="day" maxlength="12" value="${esc(date)}" placeholder="월/일"></label>
+  <label>주요 코스<input name="route" maxlength="80" value="${esc(title)}"></label>
+  <div id="stops">${(events.length?events:[[]]).map(row).join('')}</div>
+  <button type="button" class="quiet" id="append-stop">＋ 일정 추가</button>
+  <p role="alert" id="form-error"></p><div class="actions"><button type="button" id="back-day">취소</button><button class="primary">저장</button></div></form>`);
+  $('#stops').onclick=e=>{if(e.target.matches('button'))e.target.parentElement.remove()};
+  $('#append-stop').onclick=()=>{$('#stops').insertAdjacentHTML('beforeend',row([]));$('#stops .stop:last-child input').focus()};
+  $('#back-day').onclick=()=>showSchedule(index);
+  $('#day-edit').onsubmit=async e=>{
    e.preventDefault();
-   const button=e.submitter;
+   const form=e.currentTarget,button=e.submitter;
+   const rows=Array.from(form.querySelectorAll('.stop'),el=>Array.from(el.querySelectorAll('input'),input=>input.value.trim()));
+   if(rows.some(r=>!r[1]))return error(new Error('장소 또는 일정을 입력해 주세요.'));
+   trip.days[index]=[form.elements.day.value.trim(),form.elements.route.value.trim(),rows];
    button.disabled=true;
    try{
-     state.schedule=await api('/schedule',{method:'PATCH',data:{text:$('#plan textarea').value,version:schedule.version}});
-     showSchedule();
+    state.schedule=await api('/schedule',{method:'PATCH',data:{text:JSON.stringify(trip),version:saved.version}});
+    if(form.isConnected&&modal.open)showSchedule(index);
    }catch(err){error(err);button.disabled=false;}
+  };
  };
 }
-
 function share(){const url=`https://yumin0117.github.io/tabi-japan-shopping/#room=${state.token}`;open(`${heading('공간 공유')}<p>이 링크로 들어오면 같은 공간 목록이 열립니다. 각자 이름의 공간에서 제품을 추가하고 구매한 사진을 체크하세요.</p><textarea id="share-url" aria-label="공유 링크" readonly>${esc(url)}</textarea><p class="muted">비밀번호 없이 링크를 가진 사람이 공간을 보고 수정할 수 있어요.</p><button class="primary" data-action="copy">링크 공유</button>`);}
 document.addEventListener('click',async e=>{const p=e.target.closest('[data-project]');if(p){navigate(p.dataset.project);return;}const f=e.target.closest('[data-folder]');if(f){navigate(state.project,f.dataset.folder||null);return;}const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const id=b.dataset.id||b.closest('[data-id]')?.dataset.id;try{switch(b.dataset.action){
  case'home':navigate();break;case'close':close();break;case'project-new':nameForm('project');break;case'project-edit':nameForm('project',true,id);break;case'folder-new':nameForm('folder');break;case'folder-edit':nameForm('folder',true);break;

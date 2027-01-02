@@ -12,3 +12,24 @@ header .quiet{white-space:nowrap;font-size:14px}
 .project-entry .project-card{width:100%;flex:1;border-radius:16px 16px 0 0;overflow-wrap:anywhere}
 .rename-project{min-height:44px;background:#f3f6ec;color:#415637;font-size:14px;font-weight:600;border:1px solid #e4e5dc;border-top:0;border-radius:0 0 16px 16px}
 .rename-project:hover,.rename-project:focus-visible{background:#e4ecd9}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.days button{background:#edf0e7;border-radius:12px;padding:11px 0;font-size:14px;font-weight:650}
+.days small{display:block;font-size:13px;font-weight:400;margin-top:4px}
+.days [aria-pressed=true]{background:#40563b;color:white}
+.day-plan h3{font-size:19px;margin:26px 0 15px;overflow-wrap:anywhere}
+.day-plan em{font:600 13px system-ui;color:#a84c32;background:#fbe9df;border-radius:20px;padding:4px 9px;margin-left:8px;white-space:nowrap}
+.day-plan ol{padding:0;margin:0 0 20px;list-style:none}
+.day-plan li{display:grid;grid-template-columns:85px 1fr;align-items:baseline;overflow-wrap:anywhere}
+.day-plan li span{font-size:14px;font-variant-numeric:tabular-nums;color:#656f5b}
+.day-plan strong{position:relative;padding:12px 0 12px 20px;line-height:1.5;font-size:16px;font-weight:500}
+.day-plan strong:before{content:'';position:absolute;left:0;top:0;bottom:0;border-left:1px solid #ced7c4}
+.day-plan li:first-child strong:before{top:24px}
+.day-plan li:last-child strong:before{bottom:calc(100% - 24px)}
+.day-plan strong:after{content:'';position:absolute;left:-4px;top:19px;background:#ce6548;border-radius:50%;width:9px;height:9px}
+.day-plan .primary{width:100%;font-size:15px}
+.day-plan details{margin-top:20px;font-size:14px}
+.day-plan details p{white-space:pre-wrap;overflow-wrap:anywhere}
+.stop{display:grid;grid-template-columns:30% 1fr 30px;gap:5px;margin:8px 0}
+.stop input{padding:9px 6px;width:100%}
+#day-edit input{font-size:16px}
+.stop button{font-size:21px;color:#ae4f37}
