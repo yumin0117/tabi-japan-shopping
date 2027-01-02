@@ -42,3 +42,6 @@ header .quiet{white-space:nowrap;font-size:14px}
 .day-plan .memo{display:block;width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;color:#526648;font-size:14px;padding:6px 0;line-height:1.5}
 .memo:hover{text-decoration:underline}
 #memo-form textarea{width:100%;font-size:16px}
+
+.day-plan .tip{display:block;font-size:14px;line-height:1.65;font-weight:400;color:#59644f;word-break:keep-all;margin:6px 0}
+.day-plan .locate{color:#9f482c;font-size:14px;text-underline-offset:3px}

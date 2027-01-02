@@ -59,7 +59,7 @@ const landmarks={
 let routeMap;
 function clearMap(){routeMap?.remove();routeMap=null;}
 modal.addEventListener('close',clearMap);
-function drawRoute(points){
+function drawRoute(points,shopping=false){
  if(!points.length||!window.L)return;
  const map=routeMap=L.map('route-map',{scrollWheelZoom:false,attributionControl:false});
  L.control.attribution({prefix:false}).addTo(map);
@@ -69,11 +69,11 @@ function drawRoute(points){
  const coords=points.map(p=>p.coord);
  if(points.length>1){
   L.polyline(coords,{color:'#b64b30',weight:4,dashArray:'7 7'}).addTo(map);
-  map.fitBounds(coords,{padding:[35,35]});
+  map.fitBounds(shopping?points.filter(p=>p.shop).map(p=>p.coord):coords,{padding:[32,32],maxZoom:16});
  }else map.setView(coords[0],15);
  points.forEach(({coord,label},i)=>{
   const marker=L.marker(coord,{title:label,icon:L.divIcon({html:String(i+1),className:'route-pin',iconSize:[28,28]})}).addTo(map);
-  marker.bindTooltip(esc(label),{permanent:true,direction:coord[1]>map.getCenter().lng?'left':'right',offset:[4,0]});
+  marker.bindTooltip(esc(label),{permanent:points.length<=3,direction:coord[1]>map.getCenter().lng?'left':'right',offset:[4,0]});
  });
 }
 function showSchedule(index=0){
@@ -84,11 +84,11 @@ function showSchedule(index=0){
   const note=state.notes?.[key]?.text;
   return `<button class="memo" data-note="${key}" aria-label="${esc(label)} 메모">${note?esc(note):'메모 남기기'}</button>`;
  };
- const list=events.map(([time,place],j)=>{
+ const list=events.map(([time,place,info={}],j)=>{
   const label=String(place).replace(/ 도착$/,'');
-  const coord=Object.hasOwn(landmarks,label)?landmarks[label]:null;
-  if(coord)points.push({coord,label});
-  return `<li><span>${esc(time||'시간 미정')}</span><strong>${coord?`<b>${points.length}</b>`:''}${esc(place)}${memo(index+'-'+j,place)}</strong></li>`;
+  const coord=info.coord||(Object.hasOwn(landmarks,label)?landmarks[label]:null);
+  if(coord)points.push({coord,label,shop:info.shop});
+  return `<li><span>${esc(time||'시간 미정')}</span><strong>${coord?`<b>${points.length}</b>`:''}${esc(place)}${info.detail?`<small class="tip">${esc(info.detail)}</small>`:''}${info.query?`<a class="locate" rel="noopener noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(info.query)}">지도에서 보기</a>`:''}${memo(index+'-'+(info.id??j),place)}</strong></li>`;
  }).join('');
  open(`${heading(esc(trip.trip))}
  <nav class="days" aria-label="여행 날짜">${trip.days.map(([day],i)=>`<button aria-pressed="${index===i}" data-day="${i}">${i+1}일차<small>${esc(day)}</small></button>`).join('')}</nav>
@@ -100,7 +100,20 @@ function showSchedule(index=0){
  modal.scrollTop=0;
  document.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>showSchedule(Number(btn.dataset.day)));
  document.querySelectorAll('[data-note]').forEach(btn=>btn.onclick=()=>editMemo(index,btn.dataset.note,btn.getAttribute('aria-label'),modal.scrollTop));
- drawRoute(points);
+ const shops=points.filter(p=>p.shop);
+ drawRoute(points,shops.length>1);
+ if(shops.length>1&&routeMap){
+  const control=document.createElement('button');
+  control.className='quiet';
+  let zoomed=true;
+  control.textContent='전체 동선 보기';
+  control.onclick=()=>{
+   zoomed=!zoomed;
+   routeMap.fitBounds((zoomed?shops:points).map(p=>p.coord),{padding:[32,32],maxZoom:16});
+   control.textContent=zoomed?'전체 동선 보기':'쇼핑 동선 보기';
+  };
+  $('#route-map').after(control);
+ }
 }
 function editMemo(index,key,label,scroll){
  clearMap();
